@@ -31,7 +31,8 @@ jobs:
       - name: pgTAP (booking rules + row level security)
         run: npm run test:db
       - name: Export local keys
-        run: npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL)=' >> "$GITHUB_ENV"
+        # status -o env quotes values; $GITHUB_ENV would keep the quotes, so strip them.
+        run: npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL)=' | sed 's/"//g' >> "$GITHUB_ENV"
       - name: pg_cron secrets (Vault) and one scheduled run
         run: |
           scripts/setup-cron-secrets.sh
