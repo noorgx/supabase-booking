@@ -21,6 +21,17 @@ Edge Functions, Storage) with React, Stripe and Firebase Cloud Messaging.
 The booked 09:00 to 09:45 physio session removes the 09:00, 09:15 and 09:30 starts; the last start is 16:15 so the
 45-minute session ends at 17:00.
 
+## Screenshots
+Local Supabase with the seed data; one free booking made as a customer, seen by staff.
+
+| | |
+|---|---|
+| ![Catalogue](docs/screenshots/01-catalogue.png) **Catalogue:** two businesses, each in its own time zone | ![Times](docs/screenshots/02-free-times.png) **Free times** from `available_slots` for a service and staff member |
+| ![Booked](docs/screenshots/03-booked.png) **Booked:** the slot leaves the list | ![Mine](docs/screenshots/04-my-bookings.png) **My bookings:** confirmed, with cancel |
+| ![Staff](docs/screenshots/05-staff-calendar-live.png) **Staff calendar** updates live over Realtime | ![RLS](docs/screenshots/06-rls-policies.png) **Row level security** policies in Supabase Studio |
+
+Paid services start a Stripe Checkout hold; that page needs the owner's Stripe test keys.
+
 ## How double booking is prevented ([ADR 2](docs/adr/0002-no-double-booking-in-the-database.md))
 
 ```sql
