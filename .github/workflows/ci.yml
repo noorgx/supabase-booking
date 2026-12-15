@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+      - name: Start local Supabase (Postgres 17, Auth, Realtime, Edge runtime, Storage)
+        run: npm run db:start
+      - name: Stripe mock on the Supabase network; Edge Function env
+        run: |
+          docker run -d --name stripe-mock --network supabase_network_supabase-booking -p 12111:12111 stripe/stripe-mock:v0.207.0
+          cp supabase/functions/.env.example supabase/functions/.env
+          npx supabase stop && npm run db:start   # restart so the Edge runtime loads the function env
+      - name: Migrations and seed
+        run: npm run db:reset
+      - name: pgTAP (booking rules + row level security)
+        run: npm run test:db
+      - name: Export local keys
+        # status -o env quotes values; $GITHUB_ENV would keep the quotes, so strip them.
+        run: npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL)=' | sed 's/"//g' >> "$GITHUB_ENV"
+      - name: pg_cron secrets (Vault) and one scheduled run
+        run: |
+          scripts/setup-cron-secrets.sh
+          docker exec supabase_db_supabase-booking psql -U postgres -tAc "select public.invoke_reminders()"
+      - name: 100 concurrent bookings for one slot (exactly one wins)
+        run: npm run test:race
+      - name: Edge Functions (checkout, webhook signature and duplicates, late payment refund, reminders)
+        run: npm run test:functions
+      - name: Web app build and Playwright end to end
+        working-directory: web
+        env:
+          VITE_SUPABASE_URL: ${{ env.API_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: web/playwright-report, retention-days: 7 }
+      - name: Logs on failure
+        if: failure()
+        run: docker logs supabase_edge_runtime_supabase-booking --tail 80 || true
