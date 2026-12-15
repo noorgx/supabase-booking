@@ -18,9 +18,18 @@ async function login(email) {
 
 const tokens = [await login("cora@example.test"), await login("dan@example.test")];
 const ids = ["44444444-4444-4444-4444-444444444444", "55555555-5555-5555-5555-555555555555"];
-// A Wednesday two weeks out, 11:00 UTC: inside working hours, far enough to be free.
-const d = new Date(); d.setUTCDate(d.getUTCDate() + ((3 - d.getUTCDay() + 7) % 7) + 14); d.setUTCHours(11, 0, 0, 0);
-const startsAt = d.toISOString();
+// The first free slot on a Wednesday two weeks out, from the same function the booking page uses,
+// so the test also passes on a database that earlier runs already booked into.
+const d = new Date(); d.setUTCDate(d.getUTCDate() + ((3 - d.getUTCDay() + 7) % 7) + 14);
+const slots = await fetch(`${API}/rest/v1/rpc/available_slots`, {
+  method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${tokens[0]}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ p_service: "cccccccc-0000-0000-0000-000000000001", p_staff: "bbbbbbbb-0000-0000-0000-000000000001",
+    p_day: d.toISOString().slice(0, 10) }),
+});
+if (!slots.ok) throw new Error(`available_slots: ${slots.status} ${await slots.text()}`);
+const free = await slots.json();
+if (free.length === 0) throw new Error(`no free slot left on ${d.toISOString().slice(0, 10)}: reset the database`);
+const startsAt = new Date(free[0].starts_at).toISOString();
 
 const started = performance.now();
 const results = await Promise.all(Array.from({ length: N }, async (_, i) => {

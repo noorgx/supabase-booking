@@ -34,6 +34,9 @@ constraint bookings_no_overlap exclude using gist (staff_id with =, period with 
   and staff who do not offer the service are rejected.
 - Unpaid holds last 15 minutes, then `pg_cron` frees the slot.
 - The app reads error `23P01` as "someone just took that time" and reloads the slots.
+- The trigger takes a per-staff advisory lock first. Without it, overlapping concurrent inserts waited on each other's
+  uncommitted rows and deadlocked: at 300 racers, 8 of 8 runs had `40P01` errors and p95 above 10 s. With it,
+  8 of 8 runs: 1 booked, 299 rejected with `23P01`, p95 under 470 ms. CI runs both 100 and 300 racers.
 
 ## Security ([ADR 3](docs/adr/0003-rls-model.md))
 

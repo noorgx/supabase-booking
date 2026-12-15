@@ -39,6 +39,10 @@ jobs:
           docker exec supabase_db_supabase-booking psql -U postgres -tAc "select public.invoke_reminders()"
       - name: 100 concurrent bookings for one slot (exactly one wins)
         run: npm run test:race
+      - name: 300 concurrent bookings, next free slot (no deadlocks, every loser gets 23P01)
+        run: npm run test:race
+        env:
+          RACERS: '300'
       - name: Edge Functions (checkout, webhook signature and duplicates, late payment refund, reminders)
         run: npm run test:functions
       - name: Web app build and Playwright end to end
