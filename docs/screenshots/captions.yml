@@ -1,0 +1,8 @@
+01-catalogue.png: "Catalogue: two businesses, each in its own time zone"
+02-free-times.png: "Free times from available_slots for a service and staff member"
+03-booked.png: "Booked: the slot leaves the list"
+04-my-bookings.png: "My bookings: confirmed, with cancel"
+05-staff-calendar-live.png: "Staff calendar updates live over Realtime"
+06-rls-policies.png: "Row level security policies in Supabase Studio"
+07-staff-calendar.png: "Staff week calendar"
+08-booking-page.png: "Booking page: the booked 09:00 to 09:45 physio session removes the 09:00, 09:15 and 09:30 starts; last start 16:15"
